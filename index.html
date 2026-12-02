@@ -1,171 +1,115 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="overworld">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TE-2048 — механическая веб-версия игры 2048 на чистом HTML, CSS и JavaScript">
-  <title>TE-2048 // Mechanical Edition</title>
+  <meta name="description" content="2048 — веб-версия игры 2048 в стиле Minecraft с живым миром и животными на чистом HTML, CSS и JavaScript">
+  <title>CRAFT 2048 // Minecraft Edition</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="stage">
-    <div class="device-chassis" id="device-chassis">
-      <!-- Угловые винты алюминиевого корпуса -->
-      <span class="screw screw--tl" aria-hidden="true"></span>
-      <span class="screw screw--tr" aria-hidden="true"></span>
-      <span class="screw screw--bl" aria-hidden="true"></span>
-      <span class="screw screw--br" aria-hidden="true"></span>
+  <!-- Живой пиксельный мир Minecraft с биомами, деревьями, частицами и животными -->
+  <div class="world-backdrop" aria-hidden="true">
+    <canvas class="world-canvas" id="world-canvas"></canvas>
+  </div>
 
-      <!-- Верхняя аппаратная панель -->
-      <header class="unit-header">
-        <div class="unit-topbar">
-          <div class="speaker-grille" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-
-          <div class="brand-block">
-            <div class="brand-line">
-              <span class="model-tag">FIELD UNIT</span>
-              <h1 class="title">2048</h1>
+  <div class="app">
+    <div class="mc-window">
+      <!-- Шапка окна в стиле Minecraft GUI -->
+      <header class="mc-header">
+        <div class="header-top">
+          <div class="brand">
+            <div class="title-row">
+              <h1 class="mc-title">
+                <img src="logo.png" alt="CRAFT 2048" class="mc-logo"></h1>
+              <span class="splash-badge" id="splash-badge">КАСКАД!</span>
             </div>
-            <p class="subtitle">MECH-MATRIX // 4×4 CASCADE</p>
+            <p class="mc-subtitle" id="biome-subtitle">Биом: Верхний мир · От Земли до Незерита</p>
           </div>
 
-          <div class="status-cluster" aria-live="polite">
-            <span class="status-led" id="status-led" aria-hidden="true"></span>
-            <span class="status-code" id="status-code">READY</span>
-          </div>
-        </div>
-
-        <!-- OLED-дисплей счёта, рекорда и телеметрии -->
-        <section class="oled-screen" aria-label="Показатели игры">
-          <div class="oled-metrics">
-            <div class="oled-metric">
-              <span class="oled-label">SCORE</span>
-              <div class="oled-value-wrap">
-                <span class="oled-value" id="current-score">0</span>
+          <div class="scores" aria-live="polite">
+            <div class="score-slot">
+              <span class="score-label">ОЧКИ</span>
+              <div class="score-value-wrap">
+                <span class="score-value" id="current-score">0</span>
                 <span class="score-delta" id="score-delta" aria-hidden="true"></span>
               </div>
             </div>
-
-            <div class="oled-divider" aria-hidden="true"></div>
-
-            <div class="oled-metric">
-              <span class="oled-label">BEST</span>
-              <span class="oled-value oled-value--accent" id="best-score">0</span>
-            </div>
-
-            <div class="oled-divider" aria-hidden="true"></div>
-
-            <div class="oled-metric">
-              <span class="oled-label">MAX KEY</span>
-              <span class="oled-value oled-value--mint" id="max-tile">2</span>
+            <div class="score-slot score-slot--best">
+              <span class="score-label">РЕКОРД</span>
+              <span class="score-value" id="best-score">0</span>
             </div>
           </div>
+        </div>
 
-          <div class="oled-footer">
-            <div class="oled-telemetry" id="telemetry-text">SYS READY · USE ARROWS OR SWIPE</div>
-            <div class="progress-pips" id="progress-pips" title="Прогресс до плитки 2048" aria-label="Шкала прогресса до 2048"></div>
+        <!-- Полоска опыта (XP Bar) прогресса до блока 2048 -->
+        <section class="xp-panel" aria-label="Прогресс уровня">
+          <div class="xp-meta">
+            <span class="xp-status" id="status-log">Добро пожаловать! Объединяйте блоки.</span>
+            <span class="xp-tier" id="max-block-label">БЛОК: ЗЕМЛЯ (2)</span>
+          </div>
+          <div class="xp-bar-row">
+            <span class="xp-level" id="xp-level" title="Текущая степень двойки">1</span>
+            <div class="xp-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="11" aria-valuenow="1" id="xp-progressbar">
+              <div class="xp-bar-fill" id="xp-bar-fill"></div>
+              <div class="xp-bar-notches" aria-hidden="true"></div>
+            </div>
           </div>
         </section>
 
-        <!-- Тактильные функциональные клавиши -->
-        <div class="key-toolbar" role="toolbar" aria-label="Управление игрой">
-          <button type="button" class="mech-key mech-key--std" id="undo-btn" title="Отменить последний ход (Ctrl+Z)" disabled>
-            <span class="key-cap">
-              <span class="key-meta">
-                <span class="key-index">F1</span>
-                <span class="key-led" id="undo-led" aria-hidden="true"></span>
-              </span>
-              <span class="key-main">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M20 20v-7a4 4 0 0 0-4-4H4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>Назад</span>
-              </span>
-            </span>
+        <!-- Кнопки управления в стиле Minecraft меню -->
+        <div class="mc-toolbar" role="toolbar" aria-label="Действия игры">
+          <button type="button" class="mc-btn mc-btn--stone" id="undo-btn" title="Отменить последний ход (Ctrl+Z)" disabled>
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 3L1 7.5L6 12V9H11C12.1 9 13 9.9 13 11V13H15V10.5C15 8.5 13.4 7 11.5 7H6V3Z" fill="currentColor"/>
+            </svg>
+            <span>Назад</span>
           </button>
 
-          <button type="button" class="mech-key mech-key--orange" id="restart-btn" title="Начать игру заново">
-            <span class="key-cap">
-              <span class="key-meta">
-                <span class="key-index">F2</span>
-                <span class="key-dot" aria-hidden="true"></span>
-              </span>
-              <span class="key-main">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-2.64-6.36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <polyline points="21 3 21 9 15 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>Заново</span>
-              </span>
-            </span>
+          <button type="button" class="mc-btn mc-btn--emerald" id="restart-btn" title="Начать игру заново">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2C4.7 2 2 4.7 2 8C2 11.3 4.7 14 8 14C10.6 14 12.8 12.3 13.6 10H11.4C10.7 11.2 9.5 12 8 12C5.8 12 4 10.2 4 8C4 5.8 5.8 4 8 4C9.3 4 10.4 4.6 11.1 5.5L9 7.5H14.5V2L12.6 3.9C11.4 2.7 9.8 2 8 2Z" fill="currentColor"/>
+            </svg>
+            <span>Заново</span>
           </button>
 
-          <button type="button" class="mech-key mech-key--std" id="leaderboard-btn" title="Открыть таблицу лидеров">
-            <span class="key-cap">
-              <span class="key-meta">
-                <span class="key-index">F3</span>
-                <span class="key-dot" aria-hidden="true"></span>
-              </span>
-              <span class="key-main">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>Топ-10</span>
-              </span>
-            </span>
+          <button type="button" class="mc-btn mc-btn--gold" id="leaderboard-btn" title="Открыть таблицу лидеров">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 2H12V4H15V7C15 8.7 13.7 10 12 10H11.5C11 11.1 10.1 11.8 9 12V13H12V15H4V13H7V12C5.9 11.8 5 11.1 4.5 10H4C2.3 10 1 8.7 1 7V4H4V2ZM3 6V7C3 7.6 3.4 8 4 8V6H3ZM12 8C12.6 8 13 7.6 13 7V6H12V8Z" fill="currentColor"/>
+            </svg>
+            <span>Рекорды</span>
           </button>
 
-          <button type="button" class="mech-key mech-key--compact" id="sound-btn" title="Включить или выключить звук клавиш" aria-label="Переключить звук клавиш" aria-pressed="true">
-            <span class="key-cap">
-              <span class="key-meta">
-                <span class="key-index">SFX</span>
-                <span class="key-led key-led--on" id="sound-led" aria-hidden="true"></span>
-              </span>
-              <span class="key-main">
-                <svg class="icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-                <svg class="icon icon-sound-off hidden" viewBox="0 0 24 24" aria-hidden="true">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                  <line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  <line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </span>
-            </span>
+          <button type="button" class="mc-btn mc-btn--icon" id="sound-btn" title="Звуки (Нотный блок)" aria-label="Включить или выключить звук" aria-pressed="true">
+            <svg class="icon icon-sound-on" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 6H5L9 2V14L5 10H2V6ZM11 5H13V11H11V5ZM14 3H16V13H14V3Z" fill="currentColor"/>
+            </svg>
+            <svg class="icon icon-sound-off hidden" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 6H5L9 2V14L5 10H2V6ZM11 5L13 7L15 5L16 6L14 8L16 10L15 11L13 9L11 11L10 10L12 8L10 6L11 5Z" fill="currentColor"/>
+            </svg>
           </button>
 
-          <button type="button" class="mech-key mech-key--compact" id="theme-btn" title="Переключить корпус (Алюминий / Графит)" aria-label="Переключить светлую или тёмную тему">
-            <span class="key-cap">
-              <span class="key-meta">
-                <span class="key-index">CASE</span>
-              </span>
-              <span class="key-main">
-                <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-                <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
-            </span>
+          <button type="button" class="mc-btn mc-btn--icon" id="theme-btn" title="Сменить биом (Верхний мир / Незер)" aria-label="Переключить биом">
+            <svg class="icon icon-overworld" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="4" y="4" width="8" height="8" fill="currentColor"/>
+              <rect x="7" y="1" width="2" height="2" fill="currentColor"/>
+              <rect x="7" y="13" width="2" height="2" fill="currentColor"/>
+              <rect x="1" y="7" width="2" height="2" fill="currentColor"/>
+              <rect x="13" y="7" width="2" height="2" fill="currentColor"/>
+            </svg>
+            <svg class="icon icon-nether hidden" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9 2C6 2 3 4.8 3 8C3 11.2 5.8 14 9 14C11.2 14 13.1 12.8 14 11C10.5 11.5 8 9.2 8 6C8 4.4 8.6 3 9.7 2.1C9.5 2 9.2 2 9 2Z" fill="currentColor"/>
+            </svg>
           </button>
         </div>
       </header>
 
-      <!-- Игровая матрица 4x4 -->
-      <main class="unit-main">
-        <section class="board-well" aria-label="Игровое поле 2048">
-          <div class="board-spec-bar" aria-hidden="true">
-            <span>SWITCH PLATE · 16 SOCKETS</span>
-            <span id="cascade-badge" class="cascade-badge">CASCADE</span>
+      <!-- Игровой верстак 4x4 -->
+      <main class="mc-main">
+        <section class="crafting-section" aria-label="Игровое поле 2048">
+          <div class="crafting-caption">
+            <span>СЕТКА КРАФТА 4×4</span>
+            <span class="cascade-banner" id="cascade-banner" aria-live="polite"></span>
           </div>
 
           <div class="game-board" id="game-board" role="application" aria-label="Сетка игры 2048 4 на 4">
@@ -174,120 +118,78 @@
             <div class="tile-layer" id="tile-layer"></div>
             <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
 
-            <!-- Контейнер окончания игры -->
+            <!-- Экран окончания игры в стиле Minecraft -->
             <div class="game-over-overlay hidden" id="game-over-overlay" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
               <div class="game-over-card">
-                <div class="card-top-bar">
-                  <span class="card-tag">SYSTEM HALT</span>
-                  <span class="status-led status-led--danger" aria-hidden="true"></span>
-                </div>
-
                 <h2 class="game-over-title" id="game-over-title">Игра окончена!</h2>
                 <p class="game-over-message" id="game-over-message">
                   Нет доступных ходов. Ваш счёт: <strong id="final-score">0</strong>
                 </p>
 
                 <form class="save-score-form" id="save-score-form" novalidate>
-                  <label class="sr-only" for="player-name-input">Имя пользователя</label>
+                  <label class="sr-only" for="player-name-input">Имя игрока</label>
                   <input
                     type="text"
                     id="player-name-input"
-                    class="terminal-input"
-                    placeholder="Введите ваше имя..."
+                    class="mc-input"
+                    placeholder="Введите никнейм..."
                     maxlength="24"
                     autocomplete="nickname"
                     required
                   >
-                  <p class="form-error hidden" id="name-error" role="alert">Введите имя, чтобы сохранить рекорд</p>
-                  <button type="submit" class="mech-key mech-key--orange mech-key--full" id="save-score-btn">
-                    <span class="key-cap">
-                      <span class="key-main">Сохранить результат</span>
-                    </span>
+                  <p class="form-error hidden" id="name-error" role="alert">Введите имя игрока!</p>
+                  <button type="submit" class="mc-btn mc-btn--emerald mc-btn--full" id="save-score-btn">
+                    Сохранить результат
                   </button>
                 </form>
 
-                <button type="button" class="mech-key mech-key--dark mech-key--full" id="overlay-restart-btn">
-                  <span class="key-cap">
-                    <span class="key-main">
-                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M21 12a9 9 0 1 1-2.64-6.36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <polyline points="21 3 21 9 15 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                      </svg>
-                      <span>Начать заново</span>
-                    </span>
-                  </span>
+                <button type="button" class="mc-btn mc-btn--stone mc-btn--full" id="overlay-restart-btn">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2C4.7 2 2 4.7 2 8C2 11.3 4.7 14 8 14C10.6 14 12.8 12.3 13.6 10H11.4C10.7 11.2 9.5 12 8 12C5.8 12 4 10.2 4 8C4 5.8 5.8 4 8 4C9.3 4 10.4 4.6 11.1 5.5L9 7.5H14.5V2L12.6 3.9C11.4 2.7 9.8 2 8 2Z" fill="currentColor"/>
+                  </svg>
+                  <span>Начать заново</span>
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Мобильный кластер стрелок (виден только на мобильных и только во время игры) -->
-        <section class="mobile-controls" id="mobile-controls" aria-label="Кнопки управления направлением">
-          <div class="dpad-cluster">
-            <button type="button" class="dpad-key dpad-up" data-dir="up" aria-label="Вверх">
-              <span class="key-cap">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <polyline points="18 15 12 9 6 15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
-            </button>
-            <div class="dpad-row">
-              <button type="button" class="dpad-key dpad-left" data-dir="left" aria-label="Влево">
-                <span class="key-cap">
-                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <polyline points="15 18 9 12 15 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
-              </button>
-              <button type="button" class="dpad-key dpad-down" data-dir="down" aria-label="Вниз">
-                <span class="key-cap">
-                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
-              </button>
-              <button type="button" class="dpad-key dpad-right" data-dir="right" aria-label="Вправо">
-                <span class="key-cap">
-                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
-              </button>
+        <!-- Мобильный D-Pad в стиле Minecraft PE (скрывается вне игры) -->
+        <section class="mobile-controls" id="mobile-controls" aria-label="Кнопки управления">
+          <div class="mcpe-dpad">
+            <button type="button" class="mcpe-btn mcpe-up" data-dir="up" aria-label="Вверх">▲</button>
+            <div class="mcpe-row">
+              <button type="button" class="mcpe-btn mcpe-left" data-dir="left" aria-label="Влево">◄</button>
+              <button type="button" class="mcpe-btn mcpe-down" data-dir="down" aria-label="Вниз">▼</button>
+              <button type="button" class="mcpe-btn mcpe-right" data-dir="right" aria-label="Вправо">►</button>
             </div>
           </div>
         </section>
 
-        <!-- Подсказки в стиле шелкографии на корпусе -->
-        <footer class="unit-footer">
-          <p class="hint-desktop">KEYS: ↑ ↓ ← → / WASD · UNDO: CTRL+Z · CASCADE MERGE ACTIVE</p>
-          <p class="hint-mobile">INPUT: SWIPE MATRIX OR USE D-PAD CLUSTER</p>
+        <footer class="mc-footer">
+          <p class="hint-desktop">Стрелки (↑ ↓ ← →) или WASD · Отмена: Ctrl+Z · Кликни по животному на фоне!</p>
+          <p class="hint-mobile">Свайпы по верстаку или крестовина ниже</p>
         </footer>
       </main>
     </div>
   </div>
 
-  <!-- Модальное окно таблицы лидеров -->
+  <!-- Модальное окно таблицы лидеров (Книга рекордов) -->
   <div class="modal-backdrop hidden" id="leaderboard-modal" role="dialog" aria-modal="true" aria-labelledby="leaderboard-title">
-    <div class="modal">
+    <div class="mc-modal">
       <div class="modal-header">
-        <div class="modal-title-group">
-          <span class="modal-tag">LOCAL MEMORY // EEPROM</span>
+        <div>
+          <span class="modal-eyebrow">КНИГА РЕКОРДОВ</span>
           <h2 class="modal-title" id="leaderboard-title">Таблица лидеров (Топ-10)</h2>
         </div>
-        <button type="button" class="mech-key mech-key--close" id="close-leaderboard-btn" aria-label="Закрыть таблицу лидеров">
-          <span class="key-cap">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-              <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-            </svg>
-          </span>
+        <button type="button" class="mc-btn mc-btn--icon modal-close" id="close-leaderboard-btn" aria-label="Закрыть таблицу лидеров">
+          ✕
         </button>
       </div>
 
       <div class="modal-body">
         <p class="leaderboard-empty hidden" id="leaderboard-empty">
-          Банк памяти пуст. Завершите игровую сессию, чтобы записать первый рекорд!
+          Пока нет сохранённых рекордов. Завершите игру, чтобы вписать своё имя в историю!
         </p>
         <div class="table-wrap" id="leaderboard-table-wrap">
           <table class="leaderboard-table">
@@ -305,12 +207,7 @@
       </div>
 
       <div class="modal-footer">
-        <span class="modal-footer-meta">MAX 10 RECORDS · LOCALSTORAGE</span>
-        <button type="button" class="mech-key mech-key--std" id="close-leaderboard-footer-btn">
-          <span class="key-cap">
-            <span class="key-main">Закрыть</span>
-          </span>
-        </button>
+        <button type="button" class="mc-btn mc-btn--stone" id="close-leaderboard-footer-btn">Закрыть</button>
       </div>
     </div>
   </div>
